@@ -45,28 +45,50 @@ final class AppModel extends ChangeNotifier {
   Future<void> scanControllers() async {
     scanningController = true;
     notifyListeners();
-    controllers = await dependencies.controller.scan();
-    scanningController = false;
-    notifyListeners();
+    try {
+      controllers = await dependencies.controller.scan();
+    } finally {
+      scanningController = false;
+      notifyListeners();
+    }
   }
 
   Future<void> scanDevices() async {
     scanningDevice = true;
     notifyListeners();
-    devices = await dependencies.device.scan();
-    scanningDevice = false;
-    notifyListeners();
+    try {
+      devices = await dependencies.device.scan();
+    } finally {
+      scanningDevice = false;
+      notifyListeners();
+    }
   }
 
   Future<void> connectController(ControllerIdentity identity) async {
     await dependencies.connections.connectController(identity);
-    selectedController = identity;
+    if (controllerStatus == ConnectionStatus.connected) {
+      selectedController = identity;
+    }
     notifyListeners();
   }
 
   Future<void> connectDevice(DeviceIdentity identity) async {
     await dependencies.connections.connectDevice(identity);
-    selectedDevice = identity;
+    if (deviceStatus == ConnectionStatus.connected) {
+      selectedDevice = identity;
+    }
+    notifyListeners();
+  }
+
+  Future<void> disconnectController() async {
+    await dependencies.connections.disconnectController();
+    selectedController = null;
+    notifyListeners();
+  }
+
+  Future<void> disconnectDevice() async {
+    await dependencies.connections.disconnectDevice();
+    selectedDevice = null;
     notifyListeners();
   }
 

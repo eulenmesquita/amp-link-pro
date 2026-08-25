@@ -33,6 +33,11 @@ final class LocalStore implements IdentityStore, MappingStore {
   Future<void> saveDevice(DeviceIdentity identity) async =>
       (await _prefs).setString(_deviceKey, jsonEncode(identity.toJson()));
   @override
+  Future<void> clearController() async =>
+      (await _prefs).remove(_controllerKey);
+  @override
+  Future<void> clearDevice() async => (await _prefs).remove(_deviceKey);
+  @override
   Future<Map<String, String>> loadMappings() async {
     final String? value = (await _prefs).getString(_mappingsKey);
     if (value == null) return <String, String>{};

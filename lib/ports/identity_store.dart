@@ -5,6 +5,8 @@ abstract interface class IdentityStore {
   Future<DeviceIdentity?> loadDevice();
   Future<void> saveController(ControllerIdentity identity);
   Future<void> saveDevice(DeviceIdentity identity);
+  Future<void> clearController();
+  Future<void> clearDevice();
 }
 
 abstract interface class MappingStore {

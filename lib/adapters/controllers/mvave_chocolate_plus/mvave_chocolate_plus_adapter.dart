@@ -56,6 +56,7 @@ final class MvaveChocolatePlusAdapter implements ControllerPort {
 
   @override
   Future<List<ControllerIdentity>> scan() async {
+    final ConnectionStatus previousState = _state;
     _setState(ConnectionStatus.scanning);
     await _midi.startBluetoothCentral();
     await _midi.waitUntilBluetoothIsInitialized();
@@ -64,7 +65,9 @@ final class MvaveChocolatePlusAdapter implements ControllerPort {
     await Future<void>.delayed(const Duration(seconds: 3));
     _midi.stopScanningForBluetoothDevices();
     final List<MidiDevice> devices = await _midi.devices ?? <MidiDevice>[];
-    _setState(ConnectionStatus.disconnected);
+    _setState(previousState == ConnectionStatus.connected
+        ? ConnectionStatus.connected
+        : ConnectionStatus.disconnected);
     return devices
         .where((MidiDevice d) => _matcher.matches(d.name))
         .map((MidiDevice d) => ControllerIdentity(id: d.id, name: d.name))

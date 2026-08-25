@@ -25,6 +25,10 @@ final class ConnectionOrchestrator {
   }
 
   Future<void> connectController(ControllerIdentity identity) async {
+    _controllerRetry?.cancel();
+    if (controller.connectionState == ConnectionStatus.connected) {
+      await controller.disconnect();
+    }
     await controller.connect(identity);
     if (controller.connectionState == ConnectionStatus.connected) {
       await store.saveController(identity);
@@ -32,10 +36,26 @@ final class ConnectionOrchestrator {
   }
 
   Future<void> connectDevice(DeviceIdentity identity) async {
+    _deviceRetry?.cancel();
+    if (device.connectionState == ConnectionStatus.connected) {
+      await device.disconnect();
+    }
     await device.connect(identity);
     if (device.connectionState == ConnectionStatus.connected) {
       await store.saveDevice(identity);
     }
+  }
+
+  Future<void> disconnectController() async {
+    _controllerRetry?.cancel();
+    await controller.disconnect();
+    await store.clearController();
+  }
+
+  Future<void> disconnectDevice() async {
+    _deviceRetry?.cancel();
+    await device.disconnect();
+    await store.clearDevice();
   }
 
   Future<void> _reconnectController(ControllerIdentity saved) async {

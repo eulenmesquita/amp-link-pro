@@ -57,6 +57,10 @@ final class MemoryStore implements IdentityStore {
   Future<void> saveController(ControllerIdentity identity) async {}
   @override
   Future<void> saveDevice(DeviceIdentity identity) async {}
+  @override
+  Future<void> clearController() async {}
+  @override
+  Future<void> clearDevice() async {}
 }
 
 final class ScanningController implements ControllerPort {

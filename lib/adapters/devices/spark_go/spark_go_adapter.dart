@@ -33,6 +33,7 @@ final class SparkGoAdapter implements DevicePort {
 
   @override
   Future<List<DeviceIdentity>> scan() async {
+    final ConnectionStatus previousState = _state;
     _setState(ConnectionStatus.scanning);
     final Map<String, DeviceIdentity> found = <String, DeviceIdentity>{};
     final StreamSubscription<List<ScanResult>> subscription = FlutterBluePlus
@@ -58,7 +59,9 @@ final class SparkGoAdapter implements DevicePort {
     await FlutterBluePlus.startScan(timeout: const Duration(seconds: 4));
     await FlutterBluePlus.isScanning.where((bool value) => !value).first;
     await subscription.cancel();
-    _setState(ConnectionStatus.disconnected);
+    _setState(previousState == ConnectionStatus.connected
+        ? ConnectionStatus.connected
+        : ConnectionStatus.disconnected);
     return found.values.toList();
   }
 
@@ -180,10 +183,16 @@ final class SparkGoAdapter implements DevicePort {
 
   @override
   Future<void> disconnect() async {
-    await _device?.disconnect();
+    await _connectionSubscription?.cancel();
+    await _notificationSubscription?.cancel();
+    _connectionSubscription = null;
+    _notificationSubscription = null;
+    final BluetoothDevice? device = _device;
+    _device = null;
     _write = null;
     _receivedBytes.clear();
     _presetChunks.clear();
+    await device?.disconnect();
     _setState(ConnectionStatus.disconnected);
   }
 

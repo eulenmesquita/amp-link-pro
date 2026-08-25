@@ -20,14 +20,14 @@ final class _RootScreenState extends State<RootScreen> {
 
   void _selectController() {
     setState(() => rigView = _RigView.controllers);
-    if (widget.model.controllers.isEmpty && !widget.model.scanningController) {
+    if (!widget.model.scanningController) {
       unawaited(widget.model.scanControllers());
     }
   }
 
   void _selectAmplifier() {
     setState(() => rigView = _RigView.amplifiers);
-    if (widget.model.devices.isEmpty && !widget.model.scanningDevice) {
+    if (!widget.model.scanningDevice) {
       unawaited(widget.model.scanDevices());
     }
   }
@@ -331,8 +331,12 @@ final class _ControllerSelection extends StatelessWidget {
                       width: cardWidth,
                       child: _ControllerCard(
                         name: item.name,
-                        connected: model.selectedController?.id == item.id,
+                        connected:
+                            model.controllerStatus ==
+                                ConnectionStatus.connected &&
+                            model.selectedController?.id == item.id,
                         onConnect: () => model.connectController(item),
+                        onDisconnect: model.disconnectController,
                       ),
                     ),
                   )
@@ -370,9 +374,11 @@ final class _AmplifierSelection extends StatelessWidget {
         _AmplifierHero(
           name: target?.name ?? model.selectedDevice?.name ?? 'Spark GO',
           connected: model.deviceStatus == ConnectionStatus.connected,
-          onConnect: target == null
-              ? (model.scanningDevice ? null : model.scanDevices)
-              : () => model.connectDevice(target),
+          onConnect: model.deviceStatus == ConnectionStatus.connected
+              ? model.disconnectDevice
+              : target == null
+                  ? (model.scanningDevice ? null : model.scanDevices)
+                  : () => model.connectDevice(target),
           hasTarget: target != null,
         ),
         const SizedBox(height: 32),
@@ -467,10 +473,16 @@ final class _ScanStatus extends StatelessWidget {
 }
 
 final class _ControllerCard extends StatefulWidget {
-  const _ControllerCard({required this.name, required this.connected, required this.onConnect});
+  const _ControllerCard({
+    required this.name,
+    required this.connected,
+    required this.onConnect,
+    required this.onDisconnect,
+  });
   final String name;
   final bool connected;
   final VoidCallback onConnect;
+  final VoidCallback onDisconnect;
 
   @override
   State<_ControllerCard> createState() => _ControllerCardState();
@@ -560,7 +572,9 @@ final class _ControllerCardState extends State<_ControllerCard> {
                   ),
                 ),
                 child: FilledButton(
-                  onPressed: widget.connected ? null : widget.onConnect,
+                  onPressed: widget.connected
+                      ? widget.onDisconnect
+                      : widget.onConnect,
                   style: FilledButton.styleFrom(
                     backgroundColor: Colors.transparent,
                     disabledBackgroundColor: Colors.transparent,
@@ -569,7 +583,7 @@ final class _ControllerCardState extends State<_ControllerCard> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                   ),
-                  child: Text(widget.connected ? 'CONNECTED' : 'CONNECT'),
+                  child: Text(widget.connected ? 'DISCONNECT' : 'CONNECT'),
                 ),
               ),
             ],
@@ -629,8 +643,16 @@ final class _AmplifierHero extends StatelessWidget {
               const SizedBox(height: 20),
               FilledButton.icon(
                 onPressed: onConnect,
-                icon: Icon(hasTarget ? Icons.bluetooth_connected : Icons.radar),
-                label: Text(hasTarget ? 'CONNECT NOW' : 'SCAN FOR AMPLIFIERS'),
+                icon: Icon(connected
+                    ? Icons.bluetooth_disabled
+                    : hasTarget
+                        ? Icons.bluetooth_connected
+                        : Icons.radar),
+                label: Text(connected
+                    ? 'DISCONNECT'
+                    : hasTarget
+                        ? 'CONNECT NOW'
+                        : 'SCAN FOR AMPLIFIERS'),
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(52),
                 ),
